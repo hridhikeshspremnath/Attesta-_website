@@ -29,6 +29,12 @@ export function sessionUser(token: string | undefined): string | null {
   return secret ? verifySession(secret, token, Date.now()) : null;
 }
 
+/** A session token for an already-verified identity (e.g. GitHub), or null if no secret is configured. */
+export function issueSession(user: string): string | null {
+  const secret = readSecret();
+  return secret ? signSession(secret, user, SESSION_MS) : null;
+}
+
 // A wrong guess locks one username for a minute; the per-IP cap is higher because every
 // request can share one address behind Docker or a proxy.
 const byUser = new LoginLimiter({ max: 5 });

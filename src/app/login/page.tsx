@@ -2,11 +2,31 @@
 
 // src/app/login/page.tsx — sign in. Rendered without the dashboard shell (see DashboardLayout).
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+
+const GITHUB_ERRORS: Record<string, string> = {
+  "github-unconfigured": "GitHub sign-in is not configured on this server",
+  "github-state": "GitHub sign-in expired or was tampered with. Try again.",
+  "github-failed": "GitHub did not confirm your identity. Try again.",
+  "github-denied": "This GitHub account is not allowed to use this dashboard",
+};
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const query = useSearchParams();
+  const next = query.get("next") ?? "";
+  const redirectError = query.get("error");
+  const shownError = error || (redirectError ? GITHUB_ERRORS[redirectError] ?? "Sign-in failed" : "");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,8 +67,9 @@ export default function LoginPage() {
           <label htmlFor="password" className="field-label">Password</label>
           <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
         </div>
-        {error && <p role="alert" className="text-xs text-crit">{error}</p>}
+        {shownError && <p role="alert" className="text-xs text-crit">{shownError}</p>}
         <button type="submit" disabled={busy} className="btn btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
+        <a href={`/api/auth/github${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="btn w-full text-center">Sign in with GitHub</a>
       </form>
     </main>
   );
